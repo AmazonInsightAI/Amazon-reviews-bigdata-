@@ -1,0 +1,136 @@
+version: "3.8"
+
+networks:
+  bigdata-net:
+    driver: bridge
+
+services:
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: zookeeper
+    networks:
+      - bigdata-net
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    networks:
+      - bigdata-net
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  spark-master:
+    image: apache/spark:3.5.1
+    container_name: spark-master
+    networks:
+      - bigdata-net
+    command: >
+      bash -c "/opt/spark/bin/spark-class org.apache.spark.deploy.master.Master"
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+
+  spark-worker:
+    image: apache/spark:3.5.1
+    container_name: spark-worker
+    depends_on:
+      - spark-master
+    networks:
+      - bigdata-net
+    command: >
+      bash -c "/opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077"
+
+  spark-streaming:
+    image: apache/spark:3.5.1
+    container_name: spark-streaming
+    user: root
+    networks:
+      - bigdata-net
+    depends_on:
+      - kafka
+      - flask-api
+    volumes:
+      - ../partie2-spark:/opt/spark/work-dir
+    command: bash -c "pip install requests numpy && /opt/spark/bin/spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1 /opt/spark/work-dir/spark_consumer_prediction.py"
+
+  mongodb:
+    image: mongo:6.0
+    container_name: mongodb
+    networks:
+      - bigdata-net
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: amazon_reviews_db
+    volumes:
+      - mongo_data:/data/db
+
+  flask-api:
+    build:
+      context: ..
+      dockerfile: partie4-backend/backend/Dockerfile
+    container_name: flask-api
+    networks:
+      - bigdata-net
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongodb
+    environment:
+      MONGO_URI: mongodb://admin:admin123@mongodb:27017/amazon_reviews_db?authSource=admin
+
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    networks:
+      - bigdata-net
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  airflow:
+    image: apache/airflow:2.9.0-python3.11
+    container_name: airflow
+    networks:
+      - bigdata-net
+    ports:
+      - "8081:8080"
+    depends_on:
+      - postgres
+      - mongodb
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+    command: >
+      bash -c "sleep 20 &&
+               airflow db init &&
+               airflow users create -u admin -p admin -f Admin -l User -r Admin -e admin@example.com || true &&
+               airflow scheduler &
+               airflow webserver --workers 1"
+
+volumes:
+  mongo_data:
+  postgres_data:

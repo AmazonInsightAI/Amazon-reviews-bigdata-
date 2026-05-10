@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Amazon Reviews Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">ReviewsAI</span>
+      </div>
+      <nav>
+        <button class="nav-btn active" onclick="switchTab('online')">
+          <span class="nav-icon">🔴</span> Live Stream
+        </button>
+        <button class="nav-btn" onclick="switchTab('offline')">
+          <span class="nav-icon">📊</span> Analytics
+        </button>
+      </nav>
+      <div class="sidebar-footer">Big Data — IASD 2025</div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- HEADER -->
+      <header class="topbar">
+        <button class="burger" onclick="toggleSidebar()">☰</button>
+        <h1 class="page-title" id="page-title">Live Stream</h1>
+        <div class="header-stats">
+          <div class="stat-chip positive">✅ <span id="total-positive">0</span> Positifs</div>
+          <div class="stat-chip negative">❌ <span id="total-negative">0</span> Négatifs</div>
+        </div>
+      </header>
+
+      <!-- ONLINE TAB -->
+      <section class="tab active" id="tab-online">
+        <div class="cards-grid" id="live-feed"></div>
+      </section>
+
+      <!-- OFFLINE TAB -->
+      <section class="tab" id="tab-offline">
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h2>Prédictions par date</h2>
+            <canvas id="chart-date"></canvas>
+          </div>
+          <div class="chart-card">
+            <h2>Sentiment global</h2>
+            <canvas id="chart-donut"></canvas>
+          </div>
+          <!-- <div class="chart-card wide">
+            <h2>Scoring — Produit B001E4KFG0</h2>
+            <canvas id="chart-product" height="250"></canvas>
+          </div> -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

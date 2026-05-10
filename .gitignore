@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+*.jar
+*.pkl
+data/Reviews.csv
+models/
+partie3-ml/venv/
+partie2-spark/model/
+*.DS_Store

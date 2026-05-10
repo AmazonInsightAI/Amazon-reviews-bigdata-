@@ -1,0 +1,4 @@
+data/Reviews.csv
+models/
+*.pyc
+__pycache__/
