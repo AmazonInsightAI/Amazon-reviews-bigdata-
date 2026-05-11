@@ -95,6 +95,8 @@ services:
       - mongodb
     environment:
       MONGO_URI: mongodb://admin:admin123@mongodb:27017/amazon_reviews_db?authSource=admin
+    volumes:
+      - ./dashboard:/app/dashboard
 
   postgres:
     image: postgres:15
@@ -122,10 +124,12 @@ services:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "300"
     volumes:
       - ./airflow/dags:/opt/airflow/dags
     command: >
-      bash -c "sleep 20 &&
+      bash -c "rm -f /opt/airflow/airflow-webserver.pid &&
+               sleep 20 &&
                airflow db init &&
                airflow users create -u admin -p admin -f Admin -l User -r Admin -e admin@example.com || true &&
                airflow scheduler &
