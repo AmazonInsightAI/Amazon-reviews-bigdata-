@@ -1,73 +1,254 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Amazon Reviews Dashboard</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-
   <div class="layout">
-
-    <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="logo">
-        <span class="logo-icon">⚡</span>
-        <span class="logo-text">ReviewsAI</span>
+        <span class="logo-icon">R</span>
+        <div>
+          <span class="logo-text">ReviewsAI</span>
+          <span class="logo-subtitle">Sentiment platform</span>
+        </div>
       </div>
+
+      <div class="sidebar-card">
+        <span class="sidebar-card-label">Projet</span>
+        <strong>Amazon Reviews</strong>
+        <small>Streaming analytics</small>
+      </div>
+
       <nav>
-        <button class="nav-btn active" onclick="switchTab('online')">
-          <span class="nav-icon">🔴</span> Live Stream
+        <button class="nav-btn active" onclick="switchTab('online', this)">
+          <span class="nav-icon live"></span>
+          <span>
+            <strong>Live Stream</strong>
+            <small>Predictions temps reel</small>
+          </span>
         </button>
-        <button class="nav-btn" onclick="switchTab('offline')">
-          <span class="nav-icon">📊</span> Analytics
+        <button class="nav-btn" onclick="switchTab('offline', this)">
+          <span class="nav-icon analytics"></span>
+          <span>
+            <strong>Analytics</strong>
+            <small>Graphiques & tendances</small>
+          </span>
         </button>
       </nav>
-      <div class="sidebar-footer">Big Data — IASD 2025</div>
+
+      <div class="sidebar-footer">
+        <span>Big Data - IASD 2025</span>
+        <small>Dashboard v2.0</small>
+      </div>
     </aside>
 
-    <!-- MAIN -->
     <main class="main">
-
-      <!-- HEADER -->
       <header class="topbar">
-        <button class="burger" onclick="toggleSidebar()">☰</button>
-        <h1 class="page-title" id="page-title">Live Stream</h1>
+        <button class="burger" onclick="toggleSidebar()" aria-label="Toggle sidebar">Menu</button>
+        <div class="title-block">
+          <span class="eyebrow">Amazon reviews sentiment</span>
+          <h1 class="page-title" id="page-title">Live Stream</h1>
+        </div>
+        <div class="topbar-health" id="api-health">
+          <span class="health-dot"></span>
+          <span id="api-health-text">API connectee</span>
+        </div>
         <div class="header-stats">
-          <div class="stat-chip positive">✅ <span id="total-positive">0</span> Positifs</div>
-          <div class="stat-chip negative">❌ <span id="total-negative">0</span> Négatifs</div>
+          <div class="stat-chip positive"><span id="total-positive">0</span> Positifs</div>
+          <div class="stat-chip negative"><span id="total-negative">0</span> Negatifs</div>
         </div>
       </header>
 
-      <!-- ONLINE TAB -->
       <section class="tab active" id="tab-online">
+        <div class="hero-panel">
+          <div>
+            <p class="section-kicker">Monitoring intelligent</p>
+            <h2>Analyse sentiment en temps reel</h2>
+            <p class="hero-copy">Suivez les avis Amazon entrants, les tendances positives et les alertes negatives depuis une seule interface.</p>
+          </div>
+          <div class="hero-actions">
+            <span class="pulse-dot"></span>
+            Pipeline actif
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <span class="kpi-label">Total reviews</span>
+            <strong id="total-reviews">0</strong>
+            <small>Predictions recues</small>
+          </article>
+          <article class="kpi-card positive">
+            <span class="kpi-label">Positive rate</span>
+            <strong id="positive-rate">0%</strong>
+            <small>Qualite percue</small>
+          </article>
+          <article class="kpi-card negative">
+            <span class="kpi-label">Negative reviews</span>
+            <strong id="negative-total-card">0</strong>
+            <small>A surveiller</small>
+          </article>
+          <article class="kpi-card accent">
+            <span class="kpi-label">Last update</span>
+            <strong id="last-update">--:--</strong>
+            <small>Flux live</small>
+          </article>
+        </div>
+
+        <div class="insights-grid">
+          <article class="insight-card balance-card">
+            <div class="insight-header">
+              <span class="insight-label">Balance sentiment</span>
+              <strong id="balance-label">0 / 0</strong>
+            </div>
+            <div class="sentiment-meter">
+              <span id="positive-meter" style="width: 50%"></span>
+            </div>
+            <div class="meter-legend">
+              <span>Positif</span>
+              <span>Negatif</span>
+            </div>
+          </article>
+
+          <article class="insight-card">
+            <span class="insight-label">Score moyen</span>
+            <strong id="avg-score">0.0</strong>
+            <small>Evaluation moyenne des reviews</small>
+          </article>
+
+          <article class="insight-card">
+            <span class="insight-label">Top produit</span>
+            <strong id="top-product">N/A</strong>
+            <small id="top-product-count">0 reviews</small>
+          </article>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Flux temps reel</p>
+            <h2>Dernieres predictions</h2>
+          </div>
+          <div class="feed-tools">
+            <input id="review-search" type="search" placeholder="Rechercher produit ou texte" />
+            <select id="sentiment-filter" aria-label="Filtrer par sentiment">
+              <option value="all">Tous</option>
+              <option value="positive">Positif</option>
+              <option value="negative">Negatif</option>
+            </select>
+            <select id="sort-filter" aria-label="Trier les reviews">
+              <option value="newest">Plus recentes</option>
+              <option value="oldest">Plus anciennes</option>
+              <option value="score-desc">Score eleve</option>
+              <option value="score-asc">Score faible</option>
+            </select>
+            <select id="limit-filter" aria-label="Limiter l'affichage">
+              <option value="all">Tout afficher</option>
+              <option value="12">12 reviews</option>
+              <option value="24">24 reviews</option>
+              <option value="48">48 reviews</option>
+            </select>
+            <button class="tool-btn" id="export-csv" type="button">Export CSV</button>
+            <span class="status-pill">Live</span>
+          </div>
+        </div>
+        <div class="empty-state" id="empty-state">
+          <strong>Aucune review trouvee</strong>
+          <span>Essayez de changer le filtre ou la recherche.</span>
+        </div>
         <div class="cards-grid" id="live-feed"></div>
       </section>
 
-      <!-- OFFLINE TAB -->
       <section class="tab" id="tab-offline">
+        <div class="analytics-hero">
+          <div>
+            <p class="section-kicker">Decision dashboard</p>
+            <h2>Performance des sentiments</h2>
+            <p class="hero-copy">Comparez les tendances positives et negatives par date avec une vue analytique claire.</p>
+          </div>
+          <div class="analytics-summary">
+            <span>Insight</span>
+            <strong id="analytics-rate">0%</strong>
+            <small>reviews positives</small>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Analyse historique</p>
+            <h2>Vue analytique</h2>
+          </div>
+          <span class="status-pill neutral">Dataset courant</span>
+        </div>
+
+        <div class="analytics-metrics">
+          <article>
+            <span>Jours analyses</span>
+            <strong id="days-count">0</strong>
+          </article>
+          <article>
+            <span>Volume max / jour</span>
+            <strong id="max-day-volume">0</strong>
+          </article>
+          <article>
+            <span>Produit dominant</span>
+            <strong id="analytics-top-product">N/A</strong>
+          </article>
+        </div>
+
+        <div class="analytics-split">
+          <article class="panel-card">
+            <div class="panel-heading">
+              <div>
+                <span class="section-kicker">Classement</span>
+                <h2>Top produits</h2>
+              </div>
+            </div>
+            <div class="product-ranking" id="product-ranking"></div>
+          </article>
+
+          <article class="panel-card">
+            <div class="panel-heading">
+              <div>
+                <span class="section-kicker">Synthese</span>
+                <h2>Resume operationnel</h2>
+              </div>
+            </div>
+            <div class="summary-list">
+              <div>
+                <span>Produit le plus commente</span>
+                <strong id="summary-product">N/A</strong>
+              </div>
+              <div>
+                <span>Score moyen global</span>
+                <strong id="summary-score">0.0</strong>
+              </div>
+              <div>
+                <span>Sentiment majoritaire</span>
+                <strong id="summary-sentiment">N/A</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+
         <div class="charts-grid">
           <div class="chart-card">
-            <h2>Prédictions par date</h2>
+            <h2>Predictions par date</h2>
             <canvas id="chart-date"></canvas>
           </div>
           <div class="chart-card">
             <h2>Sentiment global</h2>
             <canvas id="chart-donut"></canvas>
           </div>
-          <!-- <div class="chart-card wide">
-            <h2>Scoring — Produit B001E4KFG0</h2>
-            <canvas id="chart-product" height="250"></canvas>
-          </div> -->
         </div>
       </section>
-
     </main>
   </div>
 
-  <script src="dashboard.js"></script>
+  <script src="dashboard.js?v=5"></script>
 </body>
 </html>
